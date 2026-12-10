@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tic tac toe</title>
+<meta name="claude:search" content="A simple tic tac toe game drawn on a page of graph-paper notebook, with blue ink crosses and red ink noughts. Play against the computer on easy or hard, or pass the device for two players; a running tally keeps score, and there is undo and a new round button. Also known as noughts and crosses or Xs and Os.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday game, friendly and quiet
+   IDEA a game scribbled in the back of a school notebook: graph paper, red margin, ballpoint marks
+   PICTURE the hand-drawn 3x3 board itself, large, with ink strokes that draw in and a pen line through the win
+   COLOUR paper white ground, pale blue grid, blue ink X, red ink O, margin red; night is dark paper with glowing ink
+   TYPE Kalam (handwriting) for title, marks and tallies + Nunito for controls
+   LAYOUT laptop: board left, score card and controls right, columns ending together; phone: title, board, controls */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf6,#151820);--grid:light-dark(#d7e5f3,#222b3b);--ink:light-dark(#1d2230,#e8eaf0);--soft:light-dark(#5d6577,#a3aabb);--x:light-dark(#2350d4,#7ea2ff);--o:light-dark(#d8413a,#ff7f73);--margin:light-dark(#f0a7a0,#6a2f33);--card:light-dark(#ffffff,#1c2130);--edge:light-dark(#dde3ec,#2c3447)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);background-image:linear-gradient(90deg,transparent calc(max(3vw,10px) - 1px),var(--margin) calc(max(3vw,10px) - 1px),var(--margin) calc(max(3vw,10px) + 1px),transparent calc(max(3vw,10px) + 1px)),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100% 100%,24px 24px,24px 24px}
+.wrap{max-width:1000px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,22px) 40px}
+h1{font:700 clamp(34px,6vw,50px)/1.05 Kalam,cursive;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--soft);margin:0 0 24px}
+.game{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:stretch}
+.boardbox{position:relative;width:100%;max-width:520px;aspect-ratio:1;justify-self:center}
+.board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)}
+.cell{appearance:none;border:0;background:transparent;padding:10%;margin:0;cursor:pointer;border-radius:14px;position:relative;color:inherit}
+.cell:hover:not(:disabled){background:color-mix(in srgb,var(--turn,var(--x)) 8%,transparent)}
+.cell:focus-visible{outline:3px solid var(--turn,var(--x));outline-offset:-6px}
+.cell:disabled{cursor:default}
+.cell svg{width:100%;height:100%;display:block;overflow:visible}
+.lines,.strike{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.lines path{stroke:var(--ink);stroke-width:5;fill:none;stroke-linecap:round;opacity:.85}
+.mx path{stroke:var(--x);stroke-width:11;fill:none;stroke-linecap:round}
+.mo path{stroke:var(--o);stroke-width:10;fill:none;stroke-linecap:round}
+.cell.win svg{filter:drop-shadow(0 0 0 transparent)}
+.cell.dim svg{opacity:.3}
+.strike path{fill:none;stroke-width:9;stroke-linecap:round;opacity:.9}
+.draw path{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:pen .32s ease-out forwards}
+.draw path+path{animation-delay:.2s}
+.strike.draw path{animation-duration:.45s}
+@keyframes pen{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.draw path{animation:none;stroke-dashoffset:0}}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:18px 20px}
+.status{font:700 clamp(24px,3.4vw,30px)/1.15 Kalam,cursive;min-height:2.3em;display:flex;align-items:center;gap:12px}
+.status .chip{width:38px;height:38px;flex:none}
+.score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:6px}
+.score b{display:block;font:700 40px/1 Kalam,cursive;font-variant-numeric:tabular-nums}
+.score span{font-size:14px;color:var(--soft)}
+.score .sx b{color:var(--x)}.score .so b{color:var(--o)}
+.lbl{font-size:14px;color:var(--soft);margin:0 0 8px;font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{flex:1 1 auto;min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--edge);background:var(--card);color:var(--ink);font:700 15px Nunito,sans-serif;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button:hover,.btn:hover{border-color:var(--soft)}
+.seg button:focus-visible,.btn:focus-visible{outline:3px solid var(--x);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn.main{background:var(--x);border-color:var(--x);color:#fff}
+.note{font-size:13px;color:var(--soft);margin:auto 0 0}
+@media(max-width:700px){.game{grid-template-columns:minmax(0,1fr)}.boardbox{max-width:min(100%,440px)}.sub{margin-bottom:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Tic tac toe</h1>
+<p class="sub">Three in a row wins. You play blue crosses.</p>
+<div class="game">
+  <div class="boardbox">
+    <svg class="lines" viewBox="0 0 300 300" aria-hidden="true">
+      <path d="M101 8 C99 90 103 200 100 292"/><path d="M199 10 C201 110 197 210 200 290"/>
+      <path d="M8 100 C90 102 210 98 292 101"/><path d="M10 199 C110 197 200 202 290 200"/>
+    </svg>
+    <div class="board" id="board" role="grid" aria-label="Game board"></div>
+    <svg class="strike" id="strike" viewBox="0 0 300 300" aria-hidden="true"></svg>
+  </div>
+  <div class="side">
+    <div class="card"><div class="status" id="status" aria-live="polite"></div></div>
+    <div class="card score">
+      <div class="sx"><b id="sX">0</b><span id="nX">You</span></div>
+      <div><b id="sD">0</b><span>Draws</span></div>
+      <div class="so"><b id="sO">0</b><span id="nO">Computer</span></div>
+    </div>
+    <div>
+      <p class="lbl">Opponent</p>
+      <div class="seg" id="mode">
+        <button id="m-easy" data-m="easy">Easy</button>
+        <button id="m-hard" data-m="hard">Hard</button>
+        <button id="m-pvp" data-m="pvp">Two players</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn main" id="again">New round</button>
+      <button class="btn" id="undo">Undo</button>
+      <button class="btn" id="clear">Reset score</button>
+    </div>
+    <p class="note">Loser of each round starts the next. Score shown at first is a sample game in progress.</p>
+  </div>
+</div>
+</div>
+<script>
+{
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const $=id=>document.getElementById(id);
+const boardEl=$('board'),strike=$('strike');
+let S,busy=false,timer=null,fresh=-1;
+
+const X_IN=`<path d="M18 20 C40 42 60 60 82 82" style="--len:95"/><path d="M80 18 C58 42 42 58 20 82" style="--len:95"/>`;
+const O_IN=`<path d="M52 14 C78 13 88 34 86 52 C84 74 66 87 48 86 C26 85 13 68 14 48 C15 29 31 16 56 17" style="--len:240"/>`;
+const mark=(p,cls='')=>`<svg class="${p==='X'?'mx':'mo'} ${cls}" viewBox="0 0 100 100">${p==='X'?X_IN:O_IN}</svg>`;
+
+function winner(b){
+  for(const l of LINES){const[a,c,d]=l;if(b[a]&&b[a]===b[c]&&b[a]===b[d])return{p:b[a],line:l}}
+  return b.every(Boolean)?{p:'D'}:null;
+}
+function minimax(b,me,turn,depth){
+  const w=winner(b);
+  if(w)return w.p==='D'?0:(w.p===me?10-depth:depth-10);
+  let best=turn===me?-99:99;
+  for(let i=0;i<9;i++)if(!b[i]){
+    b[i]=turn;const v=minimax(b,me,turn==='X'?'O':'X',depth+1);b[i]='';
+    best=turn===me?Math.max(best,v):Math.min(best,v);
+  }
+  return best;
+}
+function cpuMove(){
+  const b=S.b,free=b.map((v,i)=>v?-1:i).filter(i=>i>=0);
+  if(S.mode==='easy'){
+    // easy: takes a win or blocks a loss half the time, otherwise random
+    if(Math.random()<.5)for(const p of['O','X'])for(const i of free){b[i]=p;const w=winner(b);b[i]='';if(w&&w.p===p)return i}
+    return free[Math.floor(Math.random()*free.length)];
+  }
+  let best=-99,picks=[];
+  for(const i of free){b[i]='O';const v=minimax(b,'O','X',1);b[i]='';if(v>best){best=v;picks=[i]}else if(v===best)picks.push(i)}
+  return picks[Math.floor(Math.random()*picks.length)];
+}
+function save(){try{localStorage.setItem('ttt-v1',JSON.stringify({mode:S.mode,score:S.score}))}catch(e){}}
+
+function render(){
+  const w=winner(S.b),cpu=S.mode!=='pvp';
+  document.documentElement.style.setProperty('--turn',S.turn==='X'?'var(--x)':'var(--o)');
+  boardEl.innerHTML=S.b.map((v,i)=>{
+    const inWin=w&&w.line&&w.line.includes(i),dim=w&&w.line&&v&&!inWin;
+    const lock=!!w||!!v||(cpu&&S.turn==='O');
+    const name=`Row ${Math.floor(i/3)+1}, column ${i%3+1}, ${v?(v==='X'?'cross':'nought'):'empty'}`;
+    return `<button class="cell${dim?' dim':''}${i===fresh?' draw':''}" id="c${i}" data-i="${i}" role="gridcell" aria-label="${name}"${lock?' disabled':''}>${v?mark(v,i===fresh?'draw':''):''}</button>`;
+  }).join('');
+  fresh=-1;
+  strike.innerHTML='';strike.classList.remove('draw');
+  if(w&&w.line){
+    const c=i=>[50+100*(i%3),50+100*Math.floor(i/3)];
+    const[a,b]=[c(w.line[0]),c(w.line[2])],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),ex=dx/L*38,ey=dy/L*38;
+    const col=w.p==='X'?'var(--x)':'var(--o)';
+    strike.innerHTML=`<path d="M${a[0]-ex} ${a[1]-ey} L${b[0]+ex} ${b[1]+ey}" style="stroke:${col};--len:${Math.ceil(L+80)}"/>`;
+    void strike.getBoundingClientRect();strike.classList.add('draw');
+  }
+  const nX=cpu?'You':'Player X',nO=cpu?'Computer':'Player O';
+  $('nX').textContent=nX;$('nO').textContent=nO;
+  $('sX').textContent=S.score.X;$('sO').textContent=S.score.O;$('sD').textContent=S.score.D;
+  const chip=p=>mark(p,'chip');
+  let msg;
+  if(w)msg=w.p==='D'?'A draw. Nobody wins.':(cpu?(w.p==='X'?chip('X')+'You win!':chip('O')+'The computer wins.'):chip(w.p)+`${w.p==='X'?nX:nO} wins!`);
+  else if(cpu)msg=S.turn==='X'?chip('X')+'Your move':chip('O')+'Computer is thinking…';
+  else msg=chip(S.turn)+`${S.turn==='X'?nX:nO} to move`;
+  $('status').innerHTML=msg;
+  for(const m of['easy','hard','pvp'])$('m-'+m).setAttribute('aria-pressed',S.mode===m);
+  $('undo').disabled=!S.hist.length||busy;
+}
+
+function play(i){
+  if(S.b[i]||winner(S.b))return;
+  S.hist.push(i);S.b[i]=S.turn;fresh=i;
+  const w=winner(S.b);
+  if(w){S.score[w.p]++;S.next=w.p==='D'?(S.first==='X'?'O':'X'):(w.p==='X'?'O':'X');save()}
+  else S.turn=S.turn==='X'?'O':'X';
+  render();maybeCpu();
+}
+function maybeCpu(){
+  if(S.mode==='pvp'||S.turn!=='O'||winner(S.b))return;
+  busy=true;$('undo').disabled=true;
+  timer=setTimeout(()=>{busy=false;timer=null;play(cpuMove())},520);
+}
+function newRound(){
+  clearTimeout(timer);timer=null;busy=false;
+  S.first=S.next||'X';S.next=null;
+  S.b=Array(9).fill('');S.turn=S.first;S.hist=[];
+  render();maybeCpu();
+}
+function undo(){
+  if(busy||!S.hist.length)return;
+  const w=winner(S.b);
+  if(w){S.score[w.p]=Math.max(0,S.score[w.p]-1);S.next=null}
+  const back=S.mode==='pvp'?1:(S.b[S.hist.at(-1)]==='O'&&S.hist.length>1?2:1);
+  for(let k=0;k<back;k++){const i=S.hist.pop();S.turn=S.b[i];S.b[i]=''}
+  save();render();maybeCpu();
+}
+
+boardEl.addEventListener('click',e=>{
+  const c=e.target.closest('.cell');if(!c||c.disabled||busy)return;
+  play(+c.dataset.i);
+});
+$('mode').addEventListener('click',e=>{
+  const m=e.target.closest('button')?.dataset.m;if(!m||m===S.mode)return;
+  S.mode=m;S.score={X:0,O:0,D:0};S.next='X';save();newRound();
+});
+$('again').addEventListener('click',newRound);
+$('undo').addEventListener('click',undo);
+$('clear').addEventListener('click',()=>{S.score={X:0,O:0,D:0};save();render()});
+
+function start(data){
+  let saved={};try{saved=JSON.parse(localStorage.getItem('ttt-v1')||'{}')}catch(e){}
+  S=data&&Array.isArray(data.b)?data:{
+    // opens mid-game as a sample: you have the corner, computer took the centre
+    b:['X','','','','O','','','',''],turn:'X',hist:[0,4],first:'X',next:null,
+    mode:saved.mode||'hard',score:saved.score||{X:2,O:1,D:3}
+  };
+  window.claude?.hot?.snapshot?.(()=>S);
+  render();maybeCpu();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

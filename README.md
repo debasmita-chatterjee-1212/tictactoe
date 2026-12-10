@@ -1,4 +1,5 @@
 # Tic-Tac-Toe ✏️
+[![Play the Game](https://img.shields.io/badge/PLAY_THE_GAME-315C9B?style=for-the-badge&logo=github&logoColor=white)](https://debasmita-chatterjee-1212.github.io/tictactoe/)
 
 *A little nostalgia, a little logic, and a lot of fun.*
 
